@@ -1,6 +1,6 @@
 export type Muscle =
   | 'Chest' | 'Upper Back' | 'Lats' | 'Lower Back' | 'Shoulders' | 'Biceps' | 'Triceps' | 'Forearms'
-  | 'Quadriceps' | 'Hamstrings' | 'Glutes' | 'Calves' | 'Abs' | 'Cardio' | 'Full Body' | 'Other'
+  | 'Quadriceps' | 'Hamstrings' | 'Glutes' | 'Adductors' | 'Calves' | 'Abs' | 'Cardio' | 'Full Body' | 'Mobility' | 'Other'
 
 export type Equipment = 'Barbell' | 'Dumbbell' | 'Machine' | 'Cable' | 'Bodyweight' | 'Kettlebell' | 'Band' | 'Other'
 

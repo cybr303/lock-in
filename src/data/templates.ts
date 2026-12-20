@@ -1,7 +1,10 @@
 import type { Routine, SetEntry } from '../types'
 
-/** Compact template definition: [exerciseId, sets, reps, restSec?] */
-type Line = [string, number, number, number?]
+/**
+ * Compact template definition: [exerciseId, sets, reps, restSec?, note?, seconds?]
+ * reps = 0 means a timed set (uses `seconds`, default 45).
+ */
+type Line = [string, number, number, number?, string?, number?]
 
 interface Program {
   id: string
@@ -13,6 +16,157 @@ interface Program {
 const set = (reps: number): SetEntry => ({ weight: null, reps, time: null, type: 'normal', done: false })
 
 export const PROGRAMS: Program[] = [
+  {
+    id: 'toji-home',
+    name: "Toji's Workout (Home)",
+    description: 'Your 6-day home plan from Notion: dumbbells + bands. Rep ranges are in each exercise note.',
+    routines: [
+      {
+        name: 'Mon · Leg Day',
+        lines: [
+          ['leg-ext-band', 3, 15, 60, 'Band or dumbbell · 3×15–25'],
+          ['seated-curl-band', 3, 15, 60, '3×15–25'],
+          ['goblet-heel', 3, 8, 120, '3×8–15'],
+          ['rdl-db', 3, 8, 120, '3×8–12'],
+          ['bulgarian', 3, 8, 90, '3×8–12 per leg'],
+          ['calf-db', 3, 10, 60, '3×10–20'],
+          ['hip-abduct-band', 2, 20, 60, '2×20–30'],
+        ],
+      },
+      {
+        name: 'Tue · Chest, Shoulders & Tris',
+        lines: [
+          ['bench-db', 3, 6, 120, '3×6–12'],
+          ['db-fly', 3, 10, 90, '3×10–15'],
+          ['ohp-db', 3, 8, 120, '3×8–12'],
+          ['lat-raise-db', 3, 12, 60, '3×12–20'],
+          ['tri-pushdown-band', 3, 12, 60, '3×12–20'],
+        ],
+      },
+      {
+        name: 'Wed · Back & Biceps',
+        lines: [
+          ['chest-row-db', 3, 8, 120, '3×8–12'],
+          ['lat-pulldown-band', 3, 12, 90, '3×12–20'],
+          ['preacher-db', 3, 8, 90, 'On the incline bench · 3×8–12'],
+          ['hammer-curl', 3, 10, 0, 'Superset with reverse curls · 2–3×10–15'],
+          ['reverse-curl-db', 3, 10, 90, 'Superset with hammer curls · 2–3×10–15'],
+        ],
+      },
+      {
+        name: 'Thu · Active Rest',
+        lines: [
+          ['warmup', 1, 0, 0, 'See the Warm Up routines', 300],
+          ['mobility', 1, 0, 0, 'See the Mobility routine', 600],
+          ['stretching', 1, 0, 0, 'See the Stretching routine', 600],
+          ['plank', 3, 0, 60, 'Ab exercises: pick 2–3', 45],
+          ['lying-leg-raise', 3, 15, 60],
+          ['russian-twist', 3, 20, 60],
+        ],
+      },
+      {
+        name: 'Fri · Lower',
+        lines: [
+          ['hip-thrust-db', 3, 10, 90, '3×10–20'],
+          ['deadlift-db', 3, 8, 120, '3×8–15'],
+          ['calf-db', 3, 10, 60, '3×10–20'],
+          ['leg-ext-band', 3, 15, 60, '3×15–25'],
+          ['hip-abduct-band', 3, 20, 60, '3×20–30'],
+          ['hip-adduct-band', 3, 15, 60, '3×15–25 per leg'],
+        ],
+      },
+      {
+        name: 'Sat · Upper',
+        lines: [
+          ['incline-db', 3, 6, 120, '3×6–12'],
+          ['ohp-db', 3, 6, 120, '3×6–10'],
+          ['pullup', 3, 6, 120, '3×6–12 · use Lat Pulldown (Band) until you have a bar'],
+          ['tri-overhead-db', 3, 10, 60, '3×10–15'],
+          ['curl-db', 3, 8, 60, '3×8–12'],
+          ['lat-raise-db', 3, 12, 60, '3×12–20'],
+        ],
+      },
+      {
+        name: 'Sun · Home Abs',
+        lines: [
+          ['plank', 3, 0, 60, 'Full rest day — abs only', 45],
+          ['lying-leg-raise', 3, 15, 60],
+          ['russian-twist', 3, 20, 60],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'stretch-mobility',
+    name: 'Stretching & Mobility',
+    description: 'Your warm ups, stretches and mobility drills from Notion. Timed holds default to 30s.',
+    routines: [
+      {
+        name: 'Warm Up · Lower',
+        lines: [
+          ['leg-swings', 1, 10, 0],
+          ['gate-openers', 1, 10, 0],
+          ['ham-to-squat', 1, 8, 0],
+          ['ninety-ninety', 1, 10, 0],
+          ['cossack-rotation', 1, 8, 0],
+        ],
+      },
+      {
+        name: 'Warm Up · Upper',
+        lines: [
+          ['wrist-stretch', 1, 0, 0, '', 30],
+          ['neck-stretch', 1, 0, 0, '', 30],
+          ['arm-swings', 1, 15, 0],
+          ['shoulder-dislocates', 1, 10, 0],
+          ['around-world', 1, 10, 0],
+          ['band-pull-apart', 1, 15, 0],
+          ['er-ir', 1, 12, 0],
+        ],
+      },
+      {
+        name: 'Stretching',
+        lines: [
+          ['knee-sits', 1, 0, 0, '', 30],
+          ['pigeon', 2, 0, 0, 'Each side', 30],
+          ['child-seal', 1, 0, 0, '', 30],
+          ['thread-needle', 2, 0, 0, 'Each side', 30],
+          ['forward-fold', 2, 0, 0, 'Each leg', 30],
+          ['butterfly', 1, 0, 0, '', 30],
+          ['lying-ham', 2, 0, 0, 'Each leg', 30],
+          ['calf-stretch', 2, 0, 0, 'Each leg', 30],
+          ['wall-arm', 2, 0, 0, 'Each arm', 30],
+          ['cross-shoulder', 2, 0, 0, 'Each arm', 30],
+          ['cossack', 1, 8, 0],
+          ['knee-hug', 1, 0, 0, '', 30],
+        ],
+      },
+      {
+        name: 'Mobility',
+        lines: [
+          ['wrist-rocks', 1, 10, 0],
+          ['elbow-stretch', 1, 0, 0, '', 30],
+          ['elbow-band', 1, 10, 0],
+          ['cat-cow', 1, 10, 0],
+          ['thread-needle', 2, 0, 0, 'Each side', 30],
+          ['wall-slides', 1, 10, 0],
+          ['worlds-greatest', 1, 6, 0, 'Each side'],
+          ['knee-over-toe', 1, 10, 0],
+          ['ninety-adv', 1, 8, 0],
+          ['ankle-rocks', 1, 10, 0],
+          ['tib-raise', 1, 15, 0],
+          ['foam-roll', 1, 0, 0, 'Optional', 120],
+        ],
+      },
+      {
+        name: 'Hip Flexors',
+        lines: [
+          ['kb-leg-raise', 2, 10, 30],
+          ['seated-leg-raise', 2, 10, 30],
+          ['hip-flexor-wall', 2, 0, 0, 'Each side', 30],
+        ],
+      },
+    ],
+  },
   {
     id: 'ppl',
     name: 'Push / Pull / Legs',
@@ -136,12 +290,12 @@ export function programToRoutines(p: Program, newId: () => string): Routine[] {
     notes: '',
     folder: p.name,
     updatedAt: Date.now(),
-    exercises: r.lines.map(([exerciseId, sets, reps, rest]) => ({
+    exercises: r.lines.map(([exerciseId, sets, reps, rest, note, seconds]) => ({
       exerciseId,
       restSec: rest ?? 90,
-      notes: '',
+      notes: note ?? '',
       sets: Array.from({ length: sets }, () =>
-        reps > 0 ? set(reps) : { weight: null, reps: null, time: 45, type: 'normal' as const, done: false },
+        reps > 0 ? set(reps) : { weight: null, reps: null, time: seconds ?? 45, type: 'normal' as const, done: false },
       ),
     })),
   }))

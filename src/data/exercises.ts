@@ -10,7 +10,7 @@ const e = (id: string, name: string, muscle: Muscle, equipment: Equipment, kind:
 
 export const MUSCLES: Muscle[] = [
   'Chest', 'Upper Back', 'Lats', 'Lower Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms',
-  'Quadriceps', 'Hamstrings', 'Glutes', 'Calves', 'Abs', 'Cardio', 'Full Body', 'Other',
+  'Quadriceps', 'Hamstrings', 'Glutes', 'Adductors', 'Calves', 'Abs', 'Cardio', 'Full Body', 'Mobility', 'Other',
 ]
 
 export const EQUIPMENT: Equipment[] = [
@@ -98,4 +98,67 @@ export const BUILTIN_EXERCISES: Exercise[] = [
   e('warmup', 'Warm Up', 'Full Body', 'Other', 'time'),
   e('stretching', 'Stretching', 'Other', 'Other', 'time'),
   e('kb-swing', 'Kettlebell Swing', 'Full Body', 'Kettlebell'),
+
+  // ---- At-home variations (from the "Toji's Workout (home)" plan) ----
+  e('leg-ext-band', 'Leg Extension (Band)', 'Quadriceps', 'Band'),
+  e('leg-ext-db', 'Leg Extension (Dumbbell)', 'Quadriceps', 'Dumbbell'),
+  e('seated-curl-band', 'Seated Leg Curl (Band)', 'Hamstrings', 'Band'),
+  e('goblet-heel', 'Heel-Elevated Goblet Squat (Dumbbell)', 'Quadriceps', 'Dumbbell'),
+  e('hip-abduct-band', 'Hip Abduction (Band)', 'Glutes', 'Band'),
+  e('hip-adduct-band', 'Hip Adduction (Band)', 'Adductors', 'Band'),
+  e('hip-thrust-db', 'Hip Thrust (Dumbbell)', 'Glutes', 'Dumbbell'),
+  e('deadlift-db', 'Deadlift (Dumbbell)', 'Glutes', 'Dumbbell'),
+  e('tri-pushdown-band', 'Triceps Pushdown (Band)', 'Triceps', 'Band'),
+  e('tri-overhead-db', 'Overhead Triceps Extension (Dumbbell)', 'Triceps', 'Dumbbell'),
+  e('chest-row-db', 'Chest Supported Row (Dumbbell)', 'Upper Back', 'Dumbbell'),
+  e('lat-pulldown-band', 'Lat Pulldown (Band)', 'Lats', 'Band'),
+  e('preacher-db', 'Preacher Curl (Dumbbell)', 'Biceps', 'Dumbbell'),
+  e('reverse-curl-db', 'Reverse Curl (Dumbbell)', 'Forearms', 'Dumbbell'),
+  e('lying-leg-raise', 'Lying Leg Raise', 'Abs', 'Bodyweight', 'reps'),
+  e('mobility', 'Mobility', 'Mobility', 'Other', 'time'),
+
+  // ---- Warm up / stretching / mobility (from the "Stretching" plan) ----
+  // lower warm up
+  e('leg-swings', 'Leg Swings (Front & Side)', 'Mobility', 'Bodyweight', 'reps'),
+  e('gate-openers', 'Gate Openers (Internal & External)', 'Mobility', 'Bodyweight', 'reps'),
+  e('ham-to-squat', 'Hamstring Stretch to Deep Squat', 'Mobility', 'Bodyweight', 'reps'),
+  e('ninety-ninety', '90/90 Hip Switch', 'Mobility', 'Bodyweight', 'reps'),
+  e('cossack-rotation', 'Cossack Squat with Hip Rotation', 'Mobility', 'Bodyweight', 'reps'),
+  // upper warm up
+  e('wrist-stretch', 'Wrist Stretches', 'Mobility', 'Bodyweight', 'time'),
+  e('neck-stretch', 'Neck Stretch', 'Mobility', 'Bodyweight', 'time'),
+  e('arm-swings', 'Arm Swings', 'Mobility', 'Bodyweight', 'reps'),
+  e('shoulder-dislocates', 'Shoulder Dislocates', 'Mobility', 'Band', 'reps'),
+  e('around-world', 'Around the World', 'Mobility', 'Bodyweight', 'reps'),
+  e('band-pull-apart', 'Band Pull Apart', 'Shoulders', 'Band', 'reps'),
+  e('er-ir', 'Shoulder External/Internal Rotation', 'Shoulders', 'Band', 'reps'),
+  // stretches
+  e('knee-sits', 'Knee Sits', 'Mobility', 'Bodyweight', 'time'),
+  e('pigeon', 'Pigeon Pose', 'Mobility', 'Bodyweight', 'time'),
+  e('child-seal', "Child's Pose to Seal", 'Mobility', 'Bodyweight', 'time'),
+  e('thread-needle', 'Thread the Needle', 'Mobility', 'Bodyweight', 'time'),
+  e('forward-fold', 'Single Leg Forward Fold', 'Mobility', 'Bodyweight', 'time'),
+  e('butterfly', 'Butterfly Stretch', 'Mobility', 'Bodyweight', 'time'),
+  e('lying-ham', 'Lying Hamstring Stretch', 'Mobility', 'Bodyweight', 'time'),
+  e('calf-stretch', 'Calf Stretch', 'Mobility', 'Bodyweight', 'time'),
+  e('wall-arm', 'Wall Arm Stretch', 'Mobility', 'Bodyweight', 'time'),
+  e('cross-shoulder', 'Cross Body Shoulder Stretch', 'Mobility', 'Bodyweight', 'time'),
+  e('cossack', 'Cossack Squat', 'Mobility', 'Bodyweight', 'reps'),
+  e('knee-hug', 'Knee Hug', 'Mobility', 'Bodyweight', 'time'),
+  // mobility
+  e('wrist-rocks', 'Wrist Rocks', 'Mobility', 'Bodyweight', 'reps'),
+  e('elbow-stretch', 'Elbow Stretch', 'Mobility', 'Bodyweight', 'time'),
+  e('elbow-band', 'Elbow Mobility (Band)', 'Mobility', 'Band', 'reps'),
+  e('cat-cow', 'Cat & Cow', 'Mobility', 'Bodyweight', 'reps'),
+  e('wall-slides', 'Wall Slides', 'Mobility', 'Bodyweight', 'reps'),
+  e('worlds-greatest', "World's Greatest Stretch", 'Mobility', 'Bodyweight', 'reps'),
+  e('knee-over-toe', 'Knee Over Toe', 'Mobility', 'Bodyweight', 'reps'),
+  e('ninety-adv', 'Advanced 90/90', 'Mobility', 'Bodyweight', 'reps'),
+  e('ankle-rocks', 'Ankle Rocks', 'Mobility', 'Bodyweight', 'reps'),
+  e('tib-raise', 'Tibialis Raise', 'Calves', 'Bodyweight', 'reps'),
+  e('foam-roll', 'Foam Rolling', 'Mobility', 'Other', 'time'),
+  // hip flexors
+  e('kb-leg-raise', 'Leg Raise (Kettlebell)', 'Mobility', 'Kettlebell', 'reps'),
+  e('seated-leg-raise', 'Seated Leg Raise (Up & Down)', 'Mobility', 'Bodyweight', 'reps'),
+  e('hip-flexor-wall', 'Hip Flexor Stretch Against Wall', 'Mobility', 'Bodyweight', 'time'),
 ]

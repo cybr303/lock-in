@@ -142,7 +142,7 @@ export function useEscape(fn: () => void) {
 
 const MUSCLE_HUE: Record<Muscle, number> = {
   Chest: 0, 'Upper Back': 200, Lats: 215, 'Lower Back': 230, Shoulders: 30, Biceps: 280, Triceps: 300, Forearms: 320,
-  Quadriceps: 140, Hamstrings: 160, Glutes: 175, Calves: 120, Abs: 50, Cardio: 350, 'Full Body': 260, Other: 0,
+  Quadriceps: 140, Hamstrings: 160, Glutes: 175, Adductors: 190, Calves: 120, Abs: 50, Cardio: 350, 'Full Body': 260, Mobility: 205, Other: 0,
 }
 
 export function ExerciseAvatar({ name, muscle, size = 44 }: { name: string; muscle: Muscle; size?: number }) {

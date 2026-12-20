@@ -217,7 +217,7 @@ export function Programs() {
               <div key={r.name} className="program-routine">
                 <div className="bold">{r.name}</div>
                 <div className="muted small">
-                  {r.lines.map(([id, sets, reps]) => `${getExercise(id).name} ${sets}×${reps || '45s'}`).join(' · ')}
+                  {r.lines.map(([id, sets, reps, , , secs]) => `${getExercise(id).name} ${sets}×${reps || (secs ?? 45) + 's'}`).join(' · ')}
                 </div>
               </div>
             ))}
