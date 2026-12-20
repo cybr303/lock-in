@@ -103,6 +103,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
   e('leg-ext-band', 'Leg Extension (Band)', 'Quadriceps', 'Band'),
   e('leg-ext-db', 'Leg Extension (Dumbbell)', 'Quadriceps', 'Dumbbell'),
   e('seated-curl-band', 'Seated Leg Curl (Band)', 'Hamstrings', 'Band'),
+  e('seated-curl-db', 'Seated Leg Curl (Dumbbell)', 'Hamstrings', 'Dumbbell'),
   e('goblet-heel', 'Heel-Elevated Goblet Squat (Dumbbell)', 'Quadriceps', 'Dumbbell'),
   e('hip-abduct-band', 'Hip Abduction (Band)', 'Glutes', 'Band'),
   e('hip-adduct-band', 'Hip Adduction (Band)', 'Adductors', 'Band'),

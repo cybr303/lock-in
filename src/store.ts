@@ -21,10 +21,35 @@ function load(): AppState {
     const raw = localStorage.getItem(KEY)
     if (!raw) return initial
     const parsed = JSON.parse(raw) as Partial<AppState>
-    return { ...initial, ...parsed, settings: { ...initial.settings, ...parsed.settings } }
+    const merged = { ...initial, ...parsed, settings: { ...initial.settings, ...parsed.settings } }
+    return { ...merged, routines: migrateTojiHome(merged.routines) }
   } catch {
     return initial
   }
+}
+
+/**
+ * The Notion home plan switched leg extension & seated leg curl from band to
+ * dumbbell and reordered Monday. Update routines already added from that program.
+ */
+const TOJI_FOLDER = "Toji's Workout (Home)"
+const TOJI_SWAP: Record<string, string> = { 'leg-ext-band': 'leg-ext-db', 'seated-curl-band': 'seated-curl-db' }
+const TOJI_MONDAY = ['leg-ext-db', 'bulgarian', 'rdl-db', 'goblet-heel', 'calf-db', 'seated-curl-db', 'hip-abduct-band']
+
+function migrateTojiHome(routines: Routine[]): Routine[] {
+  return routines.map((r) => {
+    if (r.folder !== TOJI_FOLDER || !r.exercises.some((ex) => TOJI_SWAP[ex.exerciseId])) return r
+    let exercises = r.exercises.map((ex) =>
+      TOJI_SWAP[ex.exerciseId]
+        ? { ...ex, exerciseId: TOJI_SWAP[ex.exerciseId], notes: ex.notes.replace('Band or dumbbell · ', '') }
+        : ex,
+    )
+    if (r.name === 'Mon · Leg Day') {
+      const rank = (id: string) => (TOJI_MONDAY.includes(id) ? TOJI_MONDAY.indexOf(id) : TOJI_MONDAY.length)
+      exercises = [...exercises].sort((x, y) => rank(x.exerciseId) - rank(y.exerciseId))
+    }
+    return { ...r, exercises }
+  })
 }
 
 let state: AppState = load()
