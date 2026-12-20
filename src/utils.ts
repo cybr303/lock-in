@@ -1,4 +1,4 @@
-import type { LoggedExercise, SetEntry, Workout } from './types'
+import type { Exercise, LoggedExercise, SetEntry, Workout } from './types'
 
 export const fmtNum = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 1 })
 
@@ -111,8 +111,21 @@ export function weekStreak(workouts: Workout[], mondayFirst = true) {
   return n
 }
 
-export function setLabel(s: SetEntry, kind: 'weight' | 'reps' | 'time') {
-  if (kind === 'time') return s.time ? fmtRest(s.time) : '–'
+/**
+ * Long timed activities (cardio, walking, warm-up, stretching blocks) are typed
+ * and shown in minutes. They are still stored in seconds, so old data is unchanged.
+ */
+const MINUTE_IDS = new Set(['warmup', 'stretching', 'mobility', 'foam-roll'])
+export function usesMinutes(ex: Exercise) {
+  return ex.kind === 'time' && (ex.muscle === 'Cardio' || MINUTE_IDS.has(ex.id))
+}
+
+export function fmtTime(sec: number, minutes: boolean) {
+  return minutes ? `${fmtNum(Math.round((sec / 60) * 10) / 10)} min` : fmtRest(sec)
+}
+
+export function setLabel(s: SetEntry, kind: 'weight' | 'reps' | 'time', minutes = false) {
+  if (kind === 'time') return s.time ? fmtTime(s.time, minutes) : '–'
   if (kind === 'reps') return s.reps ? `${s.reps} reps` : '–'
   if (s.weight == null && s.reps == null) return '–'
   return `${fmtNum(s.weight ?? 0)}kg × ${s.reps ?? 0}`

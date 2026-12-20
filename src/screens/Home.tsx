@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { actions, getExercise, useStore } from '../store'
-import type { Workout } from '../types'
-import { computePRs, fmtDate, fmtDateTime, fmtDuration, fmtNum, relativeDate, setLabel, workoutVolume } from '../utils'
+import type { SetEntry, Workout } from '../types'
+import { computePRs, fmtDate, fmtDateTime, fmtDuration, fmtNum, relativeDate, setLabel, usesMinutes, workoutVolume } from '../utils'
 import { ActionSheet, BackButton, Empty, ExerciseAvatar, Header, Icon, Page, useNav } from '../components/ui'
 import { BodyMap } from '../components/BodyMap'
 import { muscleScores } from '../muscles'
@@ -98,14 +98,22 @@ export function Home() {
   )
 }
 
+function toLocalInput(ts: number) {
+  const d = new Date(ts)
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
+  return d.toISOString().slice(0, 16)
+}
+
+const setNum = (s: SetEntry, si: number) =>
+  s.type === 'warmup' ? 'W' : s.type === 'drop' ? 'D' : s.type === 'failure' ? 'F' : si + 1
+
 export function WorkoutDetail({ id }: { id: string }) {
   const nav = useNav()
   const w = useStore((s) => s.workouts.find((x) => x.id === id))
   const prs = usePRs().get(id) ?? new Set<string>()
   const [menu, setMenu] = useState(false)
-  const [editing, setEditing] = useState(false)
-  const [name, setName] = useState(w?.name ?? '')
-  const [notes, setNotes] = useState(w?.notes ?? '')
+  // Edits happen on a draft copy; nothing is saved until "Save".
+  const [draft, setDraft] = useState<null | { name: string; notes: string; start: string; minutes: string; exercises: Workout['exercises'] }>(null)
 
   if (!w) {
     return (
@@ -116,22 +124,61 @@ export function WorkoutDetail({ id }: { id: string }) {
     )
   }
 
+  const startEdit = () =>
+    setDraft({
+      name: w.name,
+      notes: w.notes,
+      start: toLocalInput(w.startedAt),
+      minutes: String(Math.max(1, Math.round((w.endedAt - w.startedAt) / 60000))),
+      exercises: structuredClone(w.exercises),
+    })
+
+  const saveEdit = () => {
+    if (!draft) return
+    const exercises = draft.exercises.filter((ex) => ex.sets.length > 0)
+    if (exercises.length === 0) {
+      alert('A workout needs at least one set. To remove it completely, use “Delete workout”.')
+      return
+    }
+    const minutes = Number(draft.minutes.replace(',', '.'))
+    if (!Number.isFinite(minutes) || minutes <= 0) {
+      alert('Enter a duration in minutes.')
+      return
+    }
+    // keep the exact original time unless the user actually changed it
+    const startedAt = draft.start === toLocalInput(w.startedAt) ? w.startedAt : new Date(draft.start).getTime() || w.startedAt
+    actions.updateWorkout({
+      ...w,
+      name: draft.name.trim() || w.name,
+      notes: draft.notes,
+      startedAt,
+      endedAt: startedAt + Math.round(minutes * 60000),
+      exercises,
+    })
+    setDraft(null)
+  }
+
+  const shown = draft ? { ...w, exercises: draft.exercises } : w
+  const bump = (m: number) => draft && setDraft({ ...draft, minutes: String(Math.max(1, (Number(draft.minutes) || 0) + m)) })
+
   return (
     <Page>
       <Header
-        left={<BackButton />}
-        title="Workout Detail"
+        left={
+          draft ? (
+            <button className="text-btn" onClick={() => setDraft(null)}>
+              Cancel
+            </button>
+          ) : (
+            <BackButton />
+          )
+        }
+        title={draft ? 'Edit Workout' : 'Workout Detail'}
         center
         right={
-          editing ? (
-            <button
-              className="btn btn-primary btn-sm"
-              onClick={() => {
-                actions.updateWorkout({ ...w, name: name.trim() || w.name, notes })
-                setEditing(false)
-              }}
-            >
-              Done
+          draft ? (
+            <button className="btn btn-primary btn-sm" onClick={saveEdit}>
+              Save
             </button>
           ) : (
             <button className="icon-btn" onClick={() => setMenu(true)} aria-label="Workout options">
@@ -141,54 +188,100 @@ export function WorkoutDetail({ id }: { id: string }) {
         }
       />
       <div className="scroll pad-x">
-        {editing ? (
+        {draft ? (
           <>
-            <input className="wo-name-input big" value={name} onChange={(e) => setName(e.target.value)} />
-            <textarea className="note-input big" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes" />
+            <input className="wo-name-input big" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+            <textarea
+              className="note-input big"
+              rows={2}
+              value={draft.notes}
+              onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+              placeholder="Notes"
+            />
+            <label className="list-row">
+              <Icon.calendar />
+              <span className="grow">Started</span>
+              <input type="datetime-local" className="date-input" value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })} />
+            </label>
+            <div className="list-row duration-edit">
+              <Icon.timer />
+              <span className="grow">Duration</span>
+              <input
+                className="input duration-input"
+                inputMode="decimal"
+                aria-label="Duration in minutes"
+                value={draft.minutes}
+                onChange={(e) => setDraft({ ...draft, minutes: e.target.value })}
+              />
+              <span className="muted">min</span>
+            </div>
+            <div className="chip-row">
+              {[5, 10, 15, 30].map((m) => (
+                <button key={m} className="chip" onClick={() => bump(m)}>
+                  +{m} min
+                </button>
+              ))}
+            </div>
           </>
         ) : (
           <>
             <h2 className="detail-title">{w.name}</h2>
             <div className="muted small">{fmtDateTime(w.startedAt)}</div>
             {w.notes && <p className="detail-notes">{w.notes}</p>}
+            <div className="stats-row bordered">
+              <div>
+                <div className="stat-label">Time</div>
+                <div className="stat-val">{fmtDuration(w.endedAt - w.startedAt)}</div>
+              </div>
+              <div>
+                <div className="stat-label">Volume</div>
+                <div className="stat-val">{fmtNum(workoutVolume(w))} kg</div>
+              </div>
+              <div>
+                <div className="stat-label">Records</div>
+                <div className="stat-val">{prs.size}</div>
+              </div>
+            </div>
+            <div className="section-label">Muscles worked</div>
+            <BodyMap scores={muscleScores(w.exercises)} />
           </>
         )}
-        <div className="stats-row bordered">
-          <div>
-            <div className="stat-label">Time</div>
-            <div className="stat-val">{fmtDuration(w.endedAt - w.startedAt)}</div>
-          </div>
-          <div>
-            <div className="stat-label">Volume</div>
-            <div className="stat-val">{fmtNum(workoutVolume(w))} kg</div>
-          </div>
-          <div>
-            <div className="stat-label">Records</div>
-            <div className="stat-val">{prs.size}</div>
-          </div>
-        </div>
-        <div className="section-label">Muscles worked</div>
-        <BodyMap scores={muscleScores(w.exercises)} />
-        <div className="section-label">Exercises</div>
-        {w.exercises.map((ex, ei) => {
+        <div className="section-label">Exercises{draft ? ' · tap × to remove a set' : ''}</div>
+        {shown.exercises.map((ex, ei) => {
           const info = getExercise(ex.exerciseId)
           return (
             <div className="detail-ex" key={ei}>
-              <button className="ex-title-btn" onClick={() => nav.push({ kind: 'exercise', id: ex.exerciseId })}>
+              <button className="ex-title-btn" onClick={() => !draft && nav.push({ kind: 'exercise', id: ex.exerciseId })}>
                 <ExerciseAvatar name={info.name} muscle={info.muscle} size={40} />
                 <span className="ex-title">{info.name}</span>
               </button>
               {ex.notes && <div className="muted small detail-ex-note">{ex.notes}</div>}
-              <div className="detail-sets">
+              {draft && ex.sets.length === 0 && <div className="muted small detail-ex-note">No sets left — this exercise will be removed when you save.</div>}
+              <div className={'detail-sets' + (draft ? ' editing' : '')}>
                 <div className="set-h">SET</div>
-                <div className="set-h">WEIGHT & REPS</div>
+                <div className="set-h">{info.kind === 'time' ? 'TIME' : info.kind === 'reps' ? 'REPS' : 'WEIGHT & REPS'}</div>
+                {draft && <div className="set-h" />}
                 {ex.sets.map((s, si) => (
                   <div key={si} style={{ display: 'contents' }}>
-                    <div className={'detail-set-num t-' + s.type}>{s.type === 'warmup' ? 'W' : s.type === 'drop' ? 'D' : s.type === 'failure' ? 'F' : si + 1}</div>
+                    <div className={'detail-set-num t-' + s.type}>{setNum(s, si)}</div>
                     <div className="detail-set-val">
-                      {setLabel(s, info.kind)}
-                      {prs.has(`${ei}:${si}`) && <span className="pr-tag">PR</span>}
+                      {setLabel(s, info.kind, usesMinutes(info))}
+                      {!draft && prs.has(`${ei}:${si}`) && <span className="pr-tag">PR</span>}
                     </div>
+                    {draft && (
+                      <button
+                        className="set-del"
+                        aria-label={`Remove set ${si + 1}`}
+                        onClick={() =>
+                          setDraft({
+                            ...draft,
+                            exercises: draft.exercises.map((x, j) => (j === ei ? { ...x, sets: x.sets.filter((_, k) => k !== si) } : x)),
+                          })
+                        }
+                      >
+                        <Icon.close size={16} />
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -201,7 +294,7 @@ export function WorkoutDetail({ id }: { id: string }) {
         <ActionSheet
           onClose={() => setMenu(false)}
           actions={[
-            { label: 'Edit title & notes', icon: <Icon.edit size={18} />, onClick: () => setEditing(true) },
+            { label: 'Edit workout (time, sets, title)', icon: <Icon.edit size={18} />, onClick: startEdit },
             {
               label: 'Save as routine',
               icon: <Icon.copy size={18} />,

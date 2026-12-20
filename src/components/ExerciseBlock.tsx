@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { emptySet, getExercise, previousSets, useStore } from '../store'
 import type { LoggedExercise, SetEntry, SetType } from '../types'
-import { fmtNum, fmtRest, parseNum } from '../utils'
+import { fmtNum, fmtRest, parseNum, fmtTime, usesMinutes } from '../utils'
 import { ActionSheet, ExerciseAvatar, Icon, useNav, type SheetAction } from './ui'
 
 interface Props {
@@ -37,9 +37,10 @@ export function ExerciseBlock({ ex, mode, onChange, onRemove, onReplace, onMove,
   })
 
   const kind = info.kind
+  const mins = usesMinutes(info)
   const prevLabel = (p?: SetEntry) => {
     if (!p) return '–'
-    if (kind === 'time') return p.time ? fmtRest(p.time) : '–'
+    if (kind === 'time') return p.time ? fmtTime(p.time, mins) : '–'
     if (kind === 'reps') return p.reps != null ? `${p.reps}` : '–'
     return p.weight != null || p.reps != null ? `${fmtNum(p.weight ?? 0)}kg × ${p.reps ?? 0}` : '–'
   }
@@ -101,7 +102,7 @@ export function ExerciseBlock({ ex, mode, onChange, onRemove, onReplace, onMove,
         <div className="set-h">SET</div>
         <div className="set-h">PREVIOUS</div>
         {kind === 'weight' && <div className="set-h">KG</div>}
-        {kind !== 'time' ? <div className={'set-h' + (kind === 'reps' ? ' span2' : '')}>REPS</div> : <div className="set-h span2">SECONDS</div>}
+        {kind !== 'time' ? <div className={'set-h' + (kind === 'reps' ? ' span2' : '')}>REPS</div> : <div className="set-h span2">{mins ? 'MIN' : 'SECONDS'}</div>}
         {mode === 'live' ? (
           <div className="set-h">
             <Icon.check size={18} />
@@ -136,7 +137,13 @@ export function ExerciseBlock({ ex, mode, onChange, onRemove, onReplace, onMove,
                   onChange={(v) => setAt(i, { reps: v })}
                 />
               ) : (
-                <NumInput className="span2" value={s.time} placeholder={p?.time != null ? String(p.time) : '0'} onChange={(v) => setAt(i, { time: v })} />
+                <NumInput
+                  className="span2"
+                  decimal={mins}
+                  value={s.time == null ? null : mins ? Math.round((s.time / 60) * 100) / 100 : s.time}
+                  placeholder={p?.time != null ? fmtNum(mins ? Math.round((p.time / 60) * 10) / 10 : p.time) : '0'}
+                  onChange={(v) => setAt(i, { time: v == null ? null : mins ? Math.round(v * 60) : v })}
+                />
               )}
               {mode === 'live' ? (
                 <button className={'set-check' + (s.done ? ' on' : '')} onClick={() => toggleDone(i)} aria-label="Complete set">
@@ -152,15 +159,28 @@ export function ExerciseBlock({ ex, mode, onChange, onRemove, onReplace, onMove,
         })}
       </div>
 
-      <button
-        className="btn btn-soft btn-block"
-        onClick={() => {
-          const last = ex.sets[ex.sets.length - 1]
-          onChange({ ...ex, sets: [...ex.sets, { ...emptySet(), weight: last?.weight ?? null, reps: last?.reps ?? null, time: last?.time ?? null }] })
-        }}
-      >
-        <Icon.plus size={18} /> Add Set
-      </button>
+      <div className="set-actions">
+        <button
+          className="btn btn-soft"
+          disabled={ex.sets.length === 0}
+          onClick={() => {
+            const last = ex.sets[ex.sets.length - 1]
+            if (last?.done && !confirm('The last set is already ticked. Remove it anyway?')) return
+            onChange({ ...ex, sets: ex.sets.slice(0, -1) })
+          }}
+        >
+          <Icon.minus size={18} /> Remove Set
+        </button>
+        <button
+          className="btn btn-soft"
+          onClick={() => {
+            const last = ex.sets[ex.sets.length - 1]
+            onChange({ ...ex, sets: [...ex.sets, { ...emptySet(), weight: last?.weight ?? null, reps: last?.reps ?? null, time: last?.time ?? null }] })
+          }}
+        >
+          <Icon.plus size={18} /> Add Set
+        </button>
+      </div>
 
       {menu === 'ex' && <ActionSheet title={info.name} actions={exActions} onClose={() => setMenu(null)} />}
       {menu === 'rest' && (

@@ -3,7 +3,7 @@ import { actions, allExercises, getExercise, useStore } from '../store'
 import { MUSCLES } from '../data/exercises'
 import type { Muscle, Workout } from '../types'
 import {
-  dayKey, e1rm, fmtDate, fmtNum, fmtRest, parseNum, setLabel, startOfWeek, weekStreak, workoutReps, workoutSets, workoutVolume,
+  usesMinutes, dayKey, e1rm, fmtDate, fmtNum, fmtRest, parseNum, setLabel, startOfWeek, weekStreak, workoutReps, workoutSets, workoutVolume,
 } from '../utils'
 import { BackButton, Empty, ExerciseAvatar, Header, Icon, Page, useNav } from '../components/ui'
 import { CreateExercise } from '../components/ExercisePicker'
@@ -315,7 +315,7 @@ export function ExerciseDetail({ id }: { id: string }) {
           ? Math.max(0, ...ex.sets.filter((s) => s.done).map((s) => e1rm(s.weight ?? 0, s.reps ?? 0)))
           : info.kind === 'reps'
             ? Math.max(0, ...ex.sets.map((s) => s.reps ?? 0))
-            : Math.max(0, ...ex.sets.map((s) => s.time ?? 0)),
+            : Math.max(0, ...ex.sets.map((s) => s.time ?? 0)) / (usesMinutes(info) ? 60 : 1),
     }))
     .reverse()
 
@@ -342,7 +342,7 @@ export function ExerciseDetail({ id }: { id: string }) {
             {points.length > 1 && (
               <>
                 <div className="section-label">
-                  {info.kind === 'weight' ? 'Estimated 1RM (kg)' : info.kind === 'reps' ? 'Most reps' : 'Longest set (s)'}
+                  {info.kind === 'weight' ? 'Estimated 1RM (kg)' : info.kind === 'reps' ? 'Most reps' : usesMinutes(info) ? 'Longest session (min)' : 'Longest set (s)'}
                 </div>
                 <LineChart points={points} />
               </>
@@ -363,7 +363,7 @@ export function ExerciseDetail({ id }: { id: string }) {
                 <div className="hist-sets">
                   {ex.sets.map((s, i) => (
                     <div key={i}>
-                      <span className={'muted t-' + s.type}>{s.type === 'warmup' ? 'W' : i + 1}</span> {setLabel(s, info.kind)}
+                      <span className={'muted t-' + s.type}>{s.type === 'warmup' ? 'W' : i + 1}</span> {setLabel(s, info.kind, usesMinutes(info))}
                     </div>
                   ))}
                 </div>

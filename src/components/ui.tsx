@@ -35,6 +35,7 @@ export const Icon = {
   dumbbell: (p: { size?: number }) => <I {...p} d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12" />,
   user: (p: { size?: number }) => <I {...p} d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9c0-4 3.6-6 8-6s8 2 8 6" />,
   plus: (p: { size?: number }) => <I {...p} d="M12 5v14M5 12h14" />,
+  minus: (p: { size?: number }) => <I {...p} d="M5 12h14" />,
   back: (p: { size?: number }) => <I {...p} d="M19 12H5m6-7-7 7 7 7" />,
   chevronDown: (p: { size?: number }) => <I {...p} d="m6 9 6 6 6-6" />,
   chevronRight: (p: { size?: number }) => <I {...p} d="m9 6 6 6-6 6" />,
