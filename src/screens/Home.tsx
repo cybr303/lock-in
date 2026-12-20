@@ -3,6 +3,8 @@ import { actions, getExercise, useStore } from '../store'
 import type { Workout } from '../types'
 import { computePRs, fmtDate, fmtDateTime, fmtDuration, fmtNum, relativeDate, setLabel, workoutVolume } from '../utils'
 import { ActionSheet, BackButton, Empty, ExerciseAvatar, Header, Icon, Page, useNav } from '../components/ui'
+import { BodyMap } from '../components/BodyMap'
+import { muscleScores } from '../muscles'
 
 export function usePRs() {
   const workouts = useStore((s) => s.workouts)
@@ -165,6 +167,9 @@ export function WorkoutDetail({ id }: { id: string }) {
             <div className="stat-val">{prs.size}</div>
           </div>
         </div>
+        <div className="section-label">Muscles worked</div>
+        <BodyMap scores={muscleScores(w.exercises)} />
+        <div className="section-label">Exercises</div>
         {w.exercises.map((ex, ei) => {
           const info = getExercise(ex.exerciseId)
           return (

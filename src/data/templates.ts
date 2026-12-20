@@ -29,7 +29,7 @@ export const PROGRAMS: Program[] = [
           ['rdl-db', 3, 8, 120, '3×8–12'],
           ['goblet-heel', 3, 8, 120, '3×8–15'],
           ['calf-db', 3, 10, 60, '3×10–20'],
-          ['seated-curl-db', 3, 15, 60, '3×15–25'],
+          ['lying-curl-db', 3, 15, 60, '3×15–25'],
           ['hip-abduct-band', 2, 20, 60, '2×20–30'],
         ],
       },

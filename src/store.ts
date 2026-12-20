@@ -13,7 +13,7 @@ const initial: AppState = {
   routines: [],
   workouts: [],
   active: null,
-  settings: { defaultRestSec: 120, weekStartsMonday: true },
+  settings: { defaultRestSec: 120, weekStartsMonday: true, bodyWeightKg: null, mealsPerDay: 4 },
 }
 
 function load(): AppState {
@@ -30,11 +30,15 @@ function load(): AppState {
 
 /**
  * The Notion home plan switched leg extension & seated leg curl from band to
- * dumbbell and reordered Monday. Update routines already added from that program.
+ * dumbbell (the leg curl is now a lying curl) and reordered Monday. Update routines already added from that program.
  */
 const TOJI_FOLDER = "Toji's Workout (Home)"
-const TOJI_SWAP: Record<string, string> = { 'leg-ext-band': 'leg-ext-db', 'seated-curl-band': 'seated-curl-db' }
-const TOJI_MONDAY = ['leg-ext-db', 'bulgarian', 'rdl-db', 'goblet-heel', 'calf-db', 'seated-curl-db', 'hip-abduct-band']
+const TOJI_SWAP: Record<string, string> = {
+  'leg-ext-band': 'leg-ext-db',
+  'seated-curl-band': 'lying-curl-db',
+  'seated-curl-db': 'lying-curl-db',
+}
+const TOJI_MONDAY = ['leg-ext-db', 'bulgarian', 'rdl-db', 'goblet-heel', 'calf-db', 'lying-curl-db', 'hip-abduct-band']
 
 function migrateTojiHome(routines: Routine[]): Routine[] {
   return routines.map((r) => {
@@ -243,6 +247,10 @@ export const actions = {
 
   setProfileName(name: string) {
     setState((s) => ({ ...s, profileName: name }))
+  },
+
+  updateSettings(patch: Partial<AppState['settings']>) {
+    setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }))
   },
 
   setDefaultRest(sec: number) {

@@ -333,3 +333,27 @@ h1, h2, h3 { margin: 0; }
   body { background: #0a0a0a; }
   .app { background: var(--bg); border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
 }
+
+/* body map */
+:root { --body-base: #34343a; --body-skin: #1f1f23; }
+.body-map { background: var(--surface); border-radius: var(--radius); padding: 12px 8px; margin: 8px 0 4px; }
+.body-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.body-fig { margin: 0; text-align: center; }
+.body-fig svg { width: 100%; max-height: 300px; display: block; }
+.body-fig path { stroke: var(--surface); stroke-width: 1; transition: fill 0.25s; }
+.body-fig figcaption { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.body-legend { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+.body-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2); border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.body-dot { width: 10px; height: 10px; border-radius: 50%; }
+.week-day.sel { outline: 2px solid var(--text); outline-offset: -2px; }
+
+/* protein */
+.protein-card { margin-top: 20px; }
+.protein-head { display: flex; justify-content: space-between; align-items: baseline; }
+.protein-big { font-size: 34px; font-weight: 700; margin: 6px 0 10px; }
+.protein-bar { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #2a4f8a, var(--accent)); }
+.protein-bar span { position: absolute; top: -4px; width: 4px; height: 16px; border-radius: 2px; background: #fff; transform: translateX(-50%); }
+.protein-range { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; text-align: center; }
+.protein-meals { margin-top: 12px; font-size: 16px; }
+.protein-note { margin: 8px 0 0; }
+.protein-form p { margin: 8px 0; }

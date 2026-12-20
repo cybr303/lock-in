@@ -3,10 +3,12 @@ import { actions, allExercises, getExercise, useStore } from '../store'
 import { MUSCLES } from '../data/exercises'
 import type { Muscle, Workout } from '../types'
 import {
-  dayKey, e1rm, fmtDate, fmtNum, fmtRest, setLabel, startOfWeek, weekStreak, workoutReps, workoutSets, workoutVolume,
+  dayKey, e1rm, fmtDate, fmtNum, fmtRest, parseNum, setLabel, startOfWeek, weekStreak, workoutReps, workoutSets, workoutVolume,
 } from '../utils'
 import { BackButton, Empty, ExerciseAvatar, Header, Icon, Page, useNav } from '../components/ui'
 import { CreateExercise } from '../components/ExercisePicker'
+import { BodyMap } from '../components/BodyMap'
+import { muscleScores, proteinEstimate } from '../muscles'
 import { Avatar, WorkoutCard, usePRs } from './Home'
 
 type Metric = 'duration' | 'volume' | 'reps'
@@ -82,6 +84,8 @@ export function Profile() {
             </button>
           ))}
         </div>
+
+        <ProteinCard />
 
         <h2 className="section-title">Dashboard</h2>
         <div className="grid-2">
@@ -414,6 +418,7 @@ function LineChart({ points }: { points: { t: number; v: number }[] }) {
 export function StatsScreen() {
   const workouts = useStore((s) => s.workouts)
   const [range, setRange] = useState(30)
+  const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const since = Date.now() - range * 86400000
   const recent = workouts.filter((w) => w.startedAt >= since)
 
@@ -438,20 +443,39 @@ export function StatsScreen() {
     return d
   })
   const trained = new Set(workouts.map((w) => dayKey(w.startedAt)))
+  const weekStart = days[0].getTime()
+  const bodyWorkouts = workouts.filter((w) =>
+    selectedDay ? dayKey(w.startedAt) === selectedDay : w.startedAt >= weekStart,
+  )
+  const bodyScores = muscleScores(bodyWorkouts.flatMap((w) => w.exercises))
 
   return (
     <Page>
       <Header left={<BackButton />} title="Statistics" center />
       <div className="scroll pad-x">
-        <div className="section-label">Last 7 days</div>
+        <div className="section-label">Last 7 days body graph</div>
         <div className="week-strip">
-          {days.map((d) => (
-            <div key={d.getTime()} className={'week-day' + (trained.has(dayKey(d.getTime())) ? ' on' : '')}>
-              <span>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
-              <span className="bold">{d.getDate()}</span>
-            </div>
-          ))}
+          {days.map((d) => {
+            const k = dayKey(d.getTime())
+            return (
+              <button
+                key={k}
+                className={'week-day' + (trained.has(k) ? ' on' : '') + (selectedDay === k ? ' sel' : '')}
+                onClick={() => setSelectedDay(selectedDay === k ? null : k)}
+                aria-pressed={selectedDay === k}
+              >
+                <span>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
+                <span className="bold">{d.getDate()}</span>
+              </button>
+            )
+          })}
         </div>
+        <div className="muted small center mt-s">
+          {selectedDay
+            ? `${bodyWorkouts.length} workout${bodyWorkouts.length === 1 ? '' : 's'} on this day · tap again for the whole week`
+            : `${bodyWorkouts.length} workout${bodyWorkouts.length === 1 ? '' : 's'} this week · tap a day to see just that day`}
+        </div>
+        <BodyMap scores={bodyScores} />
 
         <div className="seg mt">
           {[7, 30, 90, 365].map((r) => (
@@ -542,6 +566,27 @@ export function SettingsScreen() {
           </select>
         </label>
 
+        <label className="field">
+          <span>Body weight (kg) — for the protein estimate</span>
+          <input
+            className="input"
+            inputMode="decimal"
+            placeholder="e.g. 70"
+            value={s.settings.bodyWeightKg ?? ''}
+            onChange={(e) => actions.updateSettings({ bodyWeightKg: parseNum(e.target.value) })}
+          />
+        </label>
+        <label className="field">
+          <span>Meals per day</span>
+          <select className="select" value={s.settings.mealsPerDay} onChange={(e) => actions.updateSettings({ mealsPerDay: Number(e.target.value) })}>
+            {[2, 3, 4, 5, 6].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+
         <h2 className="section-title">Your data</h2>
         <p className="muted small">Everything is stored on this device only. Export a backup now and then so you don't lose your history.</p>
         <div className="stack">
@@ -582,5 +627,64 @@ export function SettingsScreen() {
         <div className="tab-spacer" />
       </div>
     </Page>
+  )
+}
+
+// ---------- Protein ----------
+
+function ProteinCard() {
+  const weight = useStore((x) => x.settings.bodyWeightKg)
+  const meals = useStore((x) => x.settings.mealsPerDay)
+  const [draft, setDraft] = useState('')
+  const p = weight ? proteinEstimate(weight, meals) : null
+
+  return (
+    <div className="card protein-card">
+      <div className="protein-head">
+        <span className="bold">Daily protein to build muscle</span>
+        <span className="muted small">estimate</span>
+      </div>
+      {p ? (
+        <>
+          <div className="protein-big">
+            {p.target} g<span className="muted small"> / day</span>
+          </div>
+          <div className="protein-bar">
+            <span style={{ left: `${((1.8 - 1.6) / (2.2 - 1.6)) * 100}%` }} />
+          </div>
+          <div className="protein-range muted small">
+            <span>{p.low} g</span>
+            <span>
+              range for {fmtNum(weight!)} kg · 1.6–2.2 g/kg
+            </span>
+            <span>{p.high} g</span>
+          </div>
+          <div className="protein-meals">
+            ≈ <b>{p.perMeal} g</b> per meal × {meals} meals
+          </div>
+          <p className="muted small protein-note">
+            General guidance for healthy adults; adjust with a professional if you have kidney issues or special needs. Change
+            weight or meals in Settings.
+          </p>
+        </>
+      ) : (
+        <form
+          className="protein-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const n = parseNum(draft)
+            if (n && n > 20 && n < 300) actions.updateSettings({ bodyWeightKg: n })
+          }}
+        >
+          <p className="muted small">Enter your body weight to get your daily target.</p>
+          <div className="row-2">
+            <input className="input" inputMode="decimal" placeholder="Weight (kg)" value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <button className="btn btn-primary" type="submit">
+              Calculate
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
   )
 }

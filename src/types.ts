@@ -65,6 +65,9 @@ export interface ActiveWorkout {
 export interface Settings {
   defaultRestSec: number
   weekStartsMonday: boolean
+  /** used for the protein estimate */
+  bodyWeightKg: number | null
+  mealsPerDay: number
 }
 
 export interface AppState {
