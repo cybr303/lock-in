@@ -124,8 +124,9 @@ export function newLogged(exerciseId: string, restSec = state.settings.defaultRe
 }
 
 /** The sets of the most recent completed workout that included this exercise. */
-export function previousSets(exerciseId: string, s: AppState = state): SetEntry[] {
+export function previousSets(exerciseId: string, s: AppState = state, before = Infinity): SetEntry[] {
   for (const w of s.workouts) {
+    if (w.startedAt >= before) continue
     const ex = w.exercises.find((x) => x.exerciseId === exerciseId)
     if (ex) return ex.sets.filter((st) => st.done)
   }

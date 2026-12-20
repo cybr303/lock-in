@@ -12,16 +12,18 @@ interface Props {
   onReplace: () => void
   onMove: (dir: -1 | 1) => void
   onSetDone?: (restSec: number) => void
+  /** only look for 'previous' sets in workouts that started before this time */
+  before?: number
 }
 
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 const TYPE_LABEL: Record<SetType, string> = { normal: '', warmup: 'W', drop: 'D', failure: 'F' }
 
-export function ExerciseBlock({ ex, mode, onChange, onRemove, onReplace, onMove, onSetDone }: Props) {
+export function ExerciseBlock({ ex, mode, onChange, onRemove, onReplace, onMove, onSetDone, before }: Props) {
   const nav = useNav()
   useStore((s) => s.workouts) // re-render when history changes
   const info = getExercise(ex.exerciseId)
-  const prev = previousSets(ex.exerciseId)
+  const prev = previousSets(ex.exerciseId, undefined, before)
   const [menu, setMenu] = useState<null | 'ex' | 'rest' | number>(null)
   const [showNote, setShowNote] = useState(!!ex.notes)
 

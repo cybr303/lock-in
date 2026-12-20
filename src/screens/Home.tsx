@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
-import { actions, getExercise, useStore } from '../store'
+import { actions, getExercise, newLogged, useStore } from '../store'
 import type { SetEntry, Workout } from '../types'
 import { computePRs, fmtDate, fmtDateTime, fmtDuration, fmtNum, relativeDate, setLabel, usesMinutes, workoutVolume } from '../utils'
 import { ActionSheet, BackButton, Empty, ExerciseAvatar, Header, Icon, Page, useNav } from '../components/ui'
 import { BodyMap } from '../components/BodyMap'
 import { muscleScores } from '../muscles'
+import { ExerciseBlock } from '../components/ExerciseBlock'
+import { ExercisePicker } from '../components/ExercisePicker'
 
 export function usePRs() {
   const workouts = useStore((s) => s.workouts)
@@ -112,6 +114,7 @@ export function WorkoutDetail({ id }: { id: string }) {
   const w = useStore((s) => s.workouts.find((x) => x.id === id))
   const prs = usePRs().get(id) ?? new Set<string>()
   const [menu, setMenu] = useState(false)
+  const [picker, setPicker] = useState<null | { replace?: number }>(null)
   // Edits happen on a draft copy; nothing is saved until "Save".
   const [draft, setDraft] = useState<null | { name: string; notes: string; start: string; minutes: string; exercises: Workout['exercises'] }>(null)
 
@@ -135,7 +138,15 @@ export function WorkoutDetail({ id }: { id: string }) {
 
   const saveEdit = () => {
     if (!draft) return
-    const exercises = draft.exercises.filter((ex) => ex.sets.length > 0)
+    // A set counts if it's ticked or has any value typed in; fully empty sets are dropped.
+    const exercises = draft.exercises
+      .map((ex) => ({
+        ...ex,
+        sets: ex.sets
+          .filter((st) => st.done || st.weight != null || st.reps != null || st.time != null)
+          .map((st) => ({ ...st, done: true })),
+      }))
+      .filter((ex) => ex.sets.length > 0)
     if (exercises.length === 0) {
       alert('A workout needs at least one set. To remove it completely, use “Delete workout”.')
       return
@@ -158,7 +169,6 @@ export function WorkoutDetail({ id }: { id: string }) {
     setDraft(null)
   }
 
-  const shown = draft ? { ...w, exercises: draft.exercises } : w
   const bump = (m: number) => draft && setDraft({ ...draft, minutes: String(Math.max(1, (Number(draft.minutes) || 0) + m)) })
 
   return (
@@ -246,42 +256,61 @@ export function WorkoutDetail({ id }: { id: string }) {
             <BodyMap scores={muscleScores(w.exercises)} />
           </>
         )}
-        <div className="section-label">Exercises{draft ? ' · tap × to remove a set' : ''}</div>
-        {shown.exercises.map((ex, ei) => {
+        {draft && (
+          <>
+            <div className="section-label">Exercises</div>
+            <p className="muted small edit-hint">
+              Change anything below. Every set with a value is saved, so you don't need to tick them; empty sets are dropped.
+            </p>
+          </>
+        )}
+        {draft && (
+          <div className="edit-blocks">
+            {draft.exercises.map((ex, i) => (
+              <ExerciseBlock
+                key={i + ex.exerciseId}
+                ex={ex}
+                mode="plan"
+                before={w.startedAt}
+                onChange={(e) => setDraft({ ...draft, exercises: draft.exercises.map((x, j) => (j === i ? e : x)) })}
+                onRemove={() => setDraft({ ...draft, exercises: draft.exercises.filter((_, j) => j !== i) })}
+                onReplace={() => setPicker({ replace: i })}
+                onMove={(d) => {
+                  const j = i + d
+                  if (j < 0 || j >= draft.exercises.length) return
+                  const xs = [...draft.exercises]
+                  ;[xs[i], xs[j]] = [xs[j], xs[i]]
+                  setDraft({ ...draft, exercises: xs })
+                }}
+              />
+            ))}
+          </div>
+        )}
+        {draft && (
+          <button className="btn btn-primary btn-block mt" onClick={() => setPicker({})}>
+            <Icon.plus size={18} /> Add Exercise
+          </button>
+        )}
+        {!draft && <div className="section-label">Exercises</div>}
+        {!draft && w.exercises.map((ex, ei) => {
           const info = getExercise(ex.exerciseId)
           return (
             <div className="detail-ex" key={ei}>
-              <button className="ex-title-btn" onClick={() => !draft && nav.push({ kind: 'exercise', id: ex.exerciseId })}>
+              <button className="ex-title-btn" onClick={() => nav.push({ kind: 'exercise', id: ex.exerciseId })}>
                 <ExerciseAvatar name={info.name} muscle={info.muscle} size={40} />
                 <span className="ex-title">{info.name}</span>
               </button>
               {ex.notes && <div className="muted small detail-ex-note">{ex.notes}</div>}
-              {draft && ex.sets.length === 0 && <div className="muted small detail-ex-note">No sets left — this exercise will be removed when you save.</div>}
-              <div className={'detail-sets' + (draft ? ' editing' : '')}>
+              <div className="detail-sets">
                 <div className="set-h">SET</div>
                 <div className="set-h">{info.kind === 'time' ? 'TIME' : info.kind === 'reps' ? 'REPS' : 'WEIGHT & REPS'}</div>
-                {draft && <div className="set-h" />}
                 {ex.sets.map((s, si) => (
                   <div key={si} style={{ display: 'contents' }}>
                     <div className={'detail-set-num t-' + s.type}>{setNum(s, si)}</div>
                     <div className="detail-set-val">
                       {setLabel(s, info.kind, usesMinutes(info))}
-                      {!draft && prs.has(`${ei}:${si}`) && <span className="pr-tag">PR</span>}
+                      {prs.has(`${ei}:${si}`) && <span className="pr-tag">PR</span>}
                     </div>
-                    {draft && (
-                      <button
-                        className="set-del"
-                        aria-label={`Remove set ${si + 1}`}
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            exercises: draft.exercises.map((x, j) => (j === ei ? { ...x, sets: x.sets.filter((_, k) => k !== si) } : x)),
-                          })
-                        }
-                      >
-                        <Icon.close size={16} />
-                      </button>
-                    )}
                   </div>
                 ))}
               </div>
@@ -290,11 +319,28 @@ export function WorkoutDetail({ id }: { id: string }) {
         })}
         <div className="tab-spacer" />
       </div>
+      {picker && draft && (
+        <ExercisePicker
+          single={picker.replace != null}
+          title={picker.replace != null ? 'Replace Exercise' : 'Add Exercise'}
+          onClose={() => setPicker(null)}
+          onPick={(ids) => {
+            if (picker.replace != null) {
+              const i = picker.replace
+              const old = draft.exercises[i]
+              const fresh = { ...newLogged(ids[0], old.restSec), sets: old.sets.map((st) => ({ ...st, weight: null })) }
+              setDraft({ ...draft, exercises: draft.exercises.map((x, j) => (j === i ? fresh : x)) })
+            } else {
+              setDraft({ ...draft, exercises: [...draft.exercises, ...ids.map((id) => newLogged(id))] })
+            }
+          }}
+        />
+      )}
       {menu && (
         <ActionSheet
           onClose={() => setMenu(false)}
           actions={[
-            { label: 'Edit workout (time, sets, title)', icon: <Icon.edit size={18} />, onClick: startEdit },
+            { label: 'Edit workout (exercises, sets, time)', icon: <Icon.edit size={18} />, onClick: startEdit },
             {
               label: 'Save as routine',
               icon: <Icon.copy size={18} />,
